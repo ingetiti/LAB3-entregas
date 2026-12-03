@@ -11,7 +11,7 @@ Integrantes: De Los Santos, Dahiara Claribel · Kamchem, Melina · Wereszczuk, D
 |---|---:|---:|---|
 | Instrucciones del programa | 357 505 | **17 905** | **19,97× menos** |
 | Instrucciones con el sistema operativo | 379 579 | **28 855** | 13,15× menos (SO simulado en assembly) |
-| Ciclos de reloj del programa (modelo multiciclo) | 1 333 071 | **93 454** | **14,26× menos** (CPI 5,22) |
+| Ciclos de reloj del programa (modelo de ciclos por instrucción) | 1 333 071 | **93 454** | **14,26× menos** (CPI 5,22) |
 | Memoria del programa | 15 792 B | **11 980 B** | 24,1 % menos |
 
 - **Salida idéntica a la LC-3, carácter por carácter, en las 23 operaciones** de la calculadora. La interfaz
@@ -28,6 +28,11 @@ Instructivo para ejecutar el simulador y el ensamblador de LOVELACE con el bench
 
 | Carpeta / archivo | Qué es |
 |---|---|
+| `Informe_Lab3c_Grupo23.pdf` | **Informe** del Lab 3c |
+| `bitacora_isa_G23.md` | **Bitácora** de investigación del Lab 3c |
+| `isa/ESPECIFICACION_ISA.md` | **Especificación de la ISA**: formatos, mapa de opcodes, codificación bit a bit, banderas, sistema operativo, ensamblador y uso real de cada instrucción nueva |
+| `isa/MICROARQUITECTURA.md` y `isa/camino_de_datos.svg` | **Microarquitectura y camino de datos**: cómo se implementaría la ISA sobre el procesador de la LC-3, de dónde salen los ciclos del modelo y cuánto hardware agrega |
+| `adicionales/` | Material complementario para **reproducir la verificación**: simulador de la LC-3 de referencia, benchmark original, prueba diferencial, pruebas exhaustivas, guiones de teclado, las 81 pruebas de las instrucciones, modelo de ciclos, módulos reescritos, benchmark sin optimizar y perfil en la LC-3 (ver su `README.md`) |
 | `simulador/simulador.py` | Simulador funcional: ejecuta la imagen `.hex` o `.bin` (no acepta assembly) |
 | `simulador/interfaz.py` | **Interfaz gráfica** del simulador (mismo núcleo y mismas cifras que `simulador.py`) |
 | `simulador/ensamblador.py` | Ensamblador: traduce el assembly a `.hex`, `.bin`, `.sym` (símbolos) y `.map` (mapa de memoria) |
@@ -45,7 +50,7 @@ Instructivo para ejecutar el simulador y el ensamblador de LOVELACE con el bench
 
 Python 3.10 o superior. No hace falta instalar ninguna biblioteca.
 
-Todos los comandos se ejecutan **desde esta carpeta** (la del grupo).
+Todos los comandos se ejecutan **desde esta carpeta** (`grupo23/lab3c/`).
 
 ## 1. Ejecutar el benchmark ya ensamblado
 
@@ -91,7 +96,7 @@ Abre el benchmark ya ensamblado (`benchmark/benchmark_g23.hex`); con **Abrir…*
 - **Memoria:** ocho palabras por línea desde una dirección o etiqueta, con su texto; el botón **Pila (R6)**
   muestra la pila. Las palabras que escribió la última instrucción se **resaltan**, y con **Seguir escrituras**
   la vista va sola a la última dirección escrita (por ejemplo, se ve cómo `PUSH` llena la pila).
-- **Ciclos de reloj:** las métricas muestran los ciclos del programa y del SO y el CPI con el modelo multiciclo
+- **Ciclos de reloj:** las métricas muestran los ciclos del programa y del SO y el CPI con el modelo de ciclos por instrucción
   del informe (cada instrucción usa solo las etapas IF, ID, EX, MEM y WB que necesita; MUL y DIV secuenciales).
   **Paso** informa los ciclos y las etapas de la instrucción ejecutada, y la pestaña **Ciclos** los reparte por
   clase de instrucción. Con el benchmark completo: 93 454 ciclos del programa (CPI 5,22), 44 397 del SO y
@@ -154,7 +159,12 @@ se detiene y muestra una excepción con la dirección.
 
 ## Repositorio completo
 
-El repositorio completo del grupo, con el porte desde la LC-3, las 81 pruebas de la ISA, la prueba diferencial de
-las subrutinas contra la LC-3, el modelo de ciclos y la verificación automática (`python construir.py`), está en
-GitHub (`dahizz/lab3c-isa-g23`, con acceso de la cátedra). La documentación detallada de la ISA y el informe se
-entregan hasta el martes 1/12/2026, como indicó la cátedra.
+El repositorio completo del grupo, con el porte automático desde la LC-3, el estudio de aporte de cada
+optimización y la reconstrucción y verificación automática de todo (`python construir.py`), está en GitHub
+(`dahizz/lab3c-isa-g23`, con acceso de la cátedra).
+
+El informe del Lab 3c ([`Informe_Lab3c_Grupo23.pdf`](Informe_Lab3c_Grupo23.pdf)) y la bitácora
+([`bitacora_isa_G23.md`](bitacora_isa_G23.md)) están en esta misma carpeta, y la documentación de la ISA, en
+[`isa/`](isa/). El modelo de ciclos y todas las pruebas que mencionan esos documentos están en
+[`adicionales/`](adicionales/) y se ejecutan con el simulador entregado; solo `estudio_aporte.py` queda en el
+repositorio completo.
