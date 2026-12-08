@@ -4,6 +4,10 @@ Proyecto del Laboratorio N° 3C de **Arquitectura de Computadoras** (Universidad
 
 ---
 
+### Integrantes
+- Borges Nogueira, Elías Martin (`@martinbng`)
+- Gregorchuk, Franco Aimar
+
 ## 1. Resumen ejecutivo
 
 - **ISA nativa Lab3C:** arquitectura de 16 bits *byte-addressable* (65.536 bytes, *Little Endian*) con instrucciones alineadas a dirección par (`PC += 2`) y **32 *opcodes*** de 5 bits:
