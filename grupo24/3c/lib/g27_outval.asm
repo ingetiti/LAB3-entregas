@@ -1,5 +1,3 @@
-
-
 .EXTERNAL GETVAL_BUFFER-BUFFER
 ext_buffer      .FILL GETVAL_BUFFER-BUFFER
 
@@ -28,7 +26,7 @@ sub_from_qm_n   .FILL FROM_QM_N-FROM_QM_N
 OUTVAL                                  ;
 
     ST R0 outval_r0                     ;
-    ST R1 outval_r1                     ; 
+    ST R1 outval_r1                     ;
     ST R2 outval_r2                     ;
     ST R3 outval_r3                     ;
     ST R4 outval_r4                     ;
@@ -40,7 +38,7 @@ OUTVAL                                  ;
     BR outval_out                       ;
 
 outval_sk1                              ;
-    ADD R3 R2 #-16                      ;   
+    ADD R3 R2 #-16                      ;
     BRz outval_out                      ;   if n != 16:
     ADD R1 R2 #0                        ;
     LD R2 sub_from_qm_n                 ;
@@ -66,10 +64,10 @@ outval_out
     RET                                 ;
 
 outval_r0           .FILL #0
-outval_r1           .FILL #0 
+outval_r1           .FILL #0
 outval_r2           .FILL #0
-outval_r3           .FILL #0 
-outval_r4           .FILL #0 
-outval_r7           .FILL #0 
+outval_r3           .FILL #0
+outval_r4           .FILL #0
+outval_r7           .FILL #0
 
 .END

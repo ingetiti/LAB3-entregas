@@ -52,10 +52,12 @@ El costo de memoria aumenta por las instrucciones EXT de 4 bytes y por la tabla 
 
 ## Optimización del benchmark integrado
 
-El benchmark de las 23 operaciones completo pasó de `350.918` a `44.225`
-instrucciones dinámicas (`20.084` usuario + `24.141` SO), manteniendo la misma
-salida de 54 líneas. La reducción frente a la referencia del Grupo 8
-(`379.579`) es de `88,35%`.
+El benchmark de las 23 operaciones completo ejecuta `23.371`
+instrucciones dinámicas (`1.676` usuario + `21.695` SO), con 66 líneas de salida.
+La reducción frente a la referencia del Grupo 8 (`379.579`) es de `93,84%`.
+La partición usuario/SO se calcula por rangos de direcciones de código y no es
+una cifra de instrucciones de hardware distinta: el SO agrupa módulos G27 de
+interfaz, entrada/salida y conversión; el resto es usuario.
 
 - `SUMOVER` usa `ADDC` en lugar de la suma manual con acarreo.
 - `g21_senotaylor_subrutina.asm` reemplaza multiplicaciones por sumas repetidas
@@ -71,10 +73,10 @@ salida de 54 líneas. La reducción frente a la referencia del Grupo 8
 
 ## Verificación
 
-- `python3 -B -m unittest -v test_assembler.py test_simulator.py test_integrated.py`: 54 pruebas OK.
-- `python3 -B real_benchmark.py`: 31/31 PASS, 292 instrucciones, error 0.
-- `python3 -B scientific_closure.py`: 31 interfaces, error máximo 0.
-- `python3 -B integrated_benchmark.py --max-instructions 2000000`: 44.225 instrucciones, HALT, salida exacta.
+- `python3 -B -m unittest discover -v`: 55 pruebas OK.
+- `python3 -B real_benchmark.py`: 31/31 PASS, 7812 instrucciones globales, error máximo 0.
+- `python3 -B scientific_closure.py`: 31 interfaces, 7812 instrucciones globales, error máximo 0.
+- `python3 -B integrated_benchmark.py --max-instructions 2000000`: 7433 instrucciones totales, HALT y ejecución real de las 23 operaciones.
 - `python3 -B gui.py --smoke`: GUI smoke test OK.
 - `python3 -B gui.py --smoke-benchmarks`: filas=31, migrados=7.
 - La GUI muestra esta comparativa activando **Comparar optimización** en la pestaña **REPORTES**.

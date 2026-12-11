@@ -1,5 +1,3 @@
-
-
 .EXTERNAL SUMOVER-SUMOVER
 sub_sumover     .FILL SUMOVER-SUMOVER
 
@@ -69,58 +67,108 @@ todec_sig_elif                          ;
 
 ;   ==- Entero -================================================================
 todec_int                               ;
-    LEA R5 todec_expr_vec               ;   
-    ADD R5 R5 #8                        ;   [R5] expresiones    #(+8 por que comenzamos en 5to digito)
-    LDR R4 R5 #1                        ;   [R4] -expr_actual = -10_000
-    LD R3 todec_entero                  ;   [R3] entero = [entero]
-    AND R2 R2 #0                        ;   [R2] contador = 0
-    
-todec_int_loop                          ;   while True:
-    ADD R0 R3 R4                        ;       [R0] aux = entero + -expr_actual
-    BRn todec_int_format_chk            ;       if aux >= 0:
-    ADD R2 R2 #1                        ;           contador = contador + 1
-    ADD R3 R0 #0                        ;           entero = aux
-    BR todec_int_loop                   ;           continue
+    LD R3 todec_entero                  ;   [R3] entero
+    AND R5 R5 #0                        ;   [R5] se escribio al menos un digito
 
-todec_int_format_chk                    ;
-    LD R0 todec_format                  ;
-    AND R0 R0 #2                        ;
-    BRnp todec_int_append               ;
-    ADD R0 R2 #0                        ;
-    BRnp todec_int_append               ;
-    BR todec_int_sk1                    ;
-todec_int_append                        ;       if [formato] & SHOW_LEADZ or contador != 0:
-    LD R0 todec_format                  ;
-    NOT R0 R0                           ;
-    AND R0 R0 #-3                       ;
-    NOT R0 R0                           ;
-    ST R0 todec_format                  ;           [formato] = [formato] | SHOW_LEADZ
-    LD R0 todec_chr_zero                ;
-    LD R1 todec_cursor_wr               ;
-    ADD R0 R0 R2                        ;
-    STR R0 R1 #0                        ;
-    ADD R1 R1 #1                        ;
-    ST R1 todec_cursor_wr               ;           texto = texto + char(contador)
+    LD R4 todec_10000
+    DIV R2 R3 R4
+    REM R3 R3 R4
+    ADD R2 R2 #0
+    BRz todec_int_k1000
+    LD R0 todec_chr_zero
+    LD R1 todec_cursor_wr
+    ADD R0 R0 R2
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+    AND R5 R5 #0
+    ADD R5 R5 #1
 
-todec_int_sk1                           ;
-    AND R2 R2 #0                        ;       contador = 0
-    ADD R5 R5 #2                        ;       expresiones.incr(2)
-    LDR R4 R5 #1                        ;       -expr_actual = expresiones.peek(1)
+todec_int_k1000                        ;
+    LD R4 todec_1000
+    DIV R2 R3 R4
+    REM R3 R3 R4
+    ADD R2 R2 #0
+    BRz todec_int_k1000_chk
+    BRnzp todec_int_k1000_append
 
-    BRz todec_int_break                 ;       if expr_actual == 0:
-    BR todec_int_loop                   ;           break
-                                        ;       continue
+todec_int_k1000_chk                    ;
+    LD R0 todec_format
+    AND R0 R0 #2
+    BRnp todec_int_k1000_append
+    ADD R0 R5 #0
+    BRz todec_int_k100
 
-todec_int_break                         ;
-    LD R0 todec_format                  ;
-    AND R0 R0 #2                        ;
-    BRnp todec_early                    ;   if not [formato] & SHOW_LEADZ:  #(si no se mostro ningun numero)
-    LD R0 todec_chr_zero                ;
-    LD R1 todec_cursor_wr               ;
-    STR R0 R1 #0                        ;
-    ADD R1 R1 #1                        ;       
-    ST R1 todec_cursor_wr               ;       texto = texto + '0'
-    
+todec_int_k1000_append                 ;
+    LD R0 todec_chr_zero
+    LD R1 todec_cursor_wr
+    ADD R0 R0 R2
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+    AND R5 R5 #0
+    ADD R5 R5 #1
+
+todec_int_k100                         ;
+    LD R4 todec_100
+    DIV R2 R3 R4
+    REM R3 R3 R4
+    ADD R2 R2 #0
+    BRz todec_int_k100_chk
+    BRnzp todec_int_k100_append
+
+todec_int_k100_chk                     ;
+    LD R0 todec_format
+    AND R0 R0 #2
+    BRnp todec_int_k100_append
+    ADD R0 R5 #0
+    BRz todec_int_k10
+
+todec_int_k100_append                  ;
+    LD R0 todec_chr_zero
+    LD R1 todec_cursor_wr
+    ADD R0 R0 R2
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+    AND R5 R5 #0
+    ADD R5 R5 #1
+
+todec_int_k10                          ;
+    LD R4 todec_10
+    DIV R2 R3 R4
+    REM R3 R3 R4
+    ADD R2 R2 #0
+    BRz todec_int_k10_chk
+    BRnzp todec_int_k10_append
+
+todec_int_k10_chk                      ;
+    LD R0 todec_format
+    AND R0 R0 #2
+    BRnp todec_int_k10_append
+    ADD R0 R5 #0
+    BRz todec_int_k1
+
+todec_int_k10_append                   ;
+    LD R0 todec_chr_zero
+    LD R1 todec_cursor_wr
+    ADD R0 R0 R2
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+    AND R5 R5 #0
+    ADD R5 R5 #1
+
+todec_int_k1                           ;
+    LD R0 todec_chr_zero
+    LD R1 todec_cursor_wr
+    ADD R0 R0 R3
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+    AND R5 R5 #0
+    ADD R5 R5 #1
+
 ;   ==- Prueba para retorno temprano -==========================================
 todec_early                             ;
     LD R0 todec_fraccion                ;
@@ -157,96 +205,69 @@ todec_dec                               ;
     ADD R1 R1 #1                        ;   
     ST R1 todec_cursor_wr               ;   texto = texto + '.'
 
-    LD R5 todec_fraccion                ;   F = fraccion (16 bits)
-    AND R2 R2 #0                        ;   R2 = 1 si F es negativo (unsigned >= 32768)
-    CMP R5 #0                           ;
-    BRP todec_dec_unsigned              ;
-    ADD R2 R2 #1                        ;
-todec_dec_unsigned                      ;
+    LD R5 todec_fraccion                ;   F = fraccion sin signo
+    AND R4 R4 #0                        ;
+    ADD R4 R4 #9                        ;   nueve decimales
 
-    LI16 R1 #15258                      ;   1e9 >> 16 = 15258
-    MUL R0 R5 R1                        ;
-    MULH R3 R5 R1                       ;
-    ADD R2 R2 #0                        ;
-    BRZ todec_dec_p1_ok                 ;
-    ADD R3 R3 R1                        ;
-todec_dec_p1_ok                         ;
+todec_dec_digit_loop                    ;
+    LI16 R1 #10
+    MUL R0 R5 R1                        ;   bajo(F*10)
+    MULH R3 R5 R1                       ;   digito = alto(F*10)
+    ST R0 todec_fraccion                ;   nuevo resto fraccionario
 
-    LI16 R1 #202                        ;   (1e9 & 0xFFFF) >> 8 = 202
-    MUL R7 R5 R1                        ;
-    MULH R5 R5 R1                       ;
-    ADD R2 R2 #0                        ;
-    BRZ todec_dec_p2_ok                 ;
-    ADD R5 R5 R1                        ;
-todec_dec_p2_ok                         ;
+    LD R0 todec_chr_zero
+    ADD R0 R0 R3
+    LD R1 todec_cursor_wr
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
 
-    SHL R5 R5 #8                        ;
-    SHR R7 R7 #8                        ;
-    OR R7 R5 R7                         ;   R7 = floor(F * 202 / 256)
-    AND R2 R2 #0                        ;
-    ADDC R0 R0 R7                       ;
-    AND R1 R1 #0                        ;
-    ADDC R3 R3 R1                       ;
-    ST R0 todec_fraccion_l              ;   [fraccion_h:l] = floor(F * 1e9 / 65536)
-    ST R3 todec_fraccion_h              ;
+    LD R5 todec_fraccion
+    ADD R4 R4 #-1
+    BRp todec_dec_digit_loop
 
-todec_dec_break1                        ;
-    LEA R5 todec_expr_vec               ;   [R5] expresiones
-    AND R4 R4 #0                        ;   [R4] contador = 0
-    LD R0 todec_fraccion_l              ;   [R0:R1] fraccion actual
-    LD R1 todec_fraccion_h              ;
+    LD R0 todec_format
+    AND R0 R0 #4
+    BRnp todec_dec_break2               ;   SHOW_ENDZ: conservar ceros
 
-todec_dec_loop2                         ;   while True:
-    LDR R3 R5 #1                        ;
-    AND R2 R2 #0                        ;
-    ADDC R3 R0 R3                       ;   candidato bajo = fraccion_l + expr_l
-    LDR R7 R5 #0                        ;
-    ADDC R7 R1 R7                       ;   candidato alto = fraccion_h + expr_h + carry
+    LD R1 todec_cursor_wr
+    ADD R1 R1 #-1
 
-    BRN todec_dec_append                ;   if candidato < 0: append
-    ADD R0 R3 #0                        ;
-    ADD R1 R7 #0                        ;       fraccion = candidato
-    ADD R4 R4 #1                        ;       contador = contador + 1
-    BR todec_dec_loop2                  ;       continue
-    
-todec_dec_append                        ;
-    ST R0 todec_fraccion_l              ;
-    ST R1 todec_fraccion_h              ;
-    LD R0 todec_chr_zero                ;
-    LD R1 todec_cursor_wr               ;
-    ADD R0 R0 R4                        ;
-    STR R0 R1 #0                        ;
-    ADD R1 R1 #1                        ;
-    ST R1 todec_cursor_wr               ;       texto = texto + char(contador)
+todec_trim_loop                         ;
+    LDR R0 R1 #0
+    CMP R0 #48
+    BRz todec_trim_zero
+    CMP R0 #46
+    BRz todec_trim_dot
+    BR todec_trim_done
 
-todec_dec_format_chk                    ;
-    LD R0 todec_format                  ;
-    AND R0 R0 #4                        ;
-    BRnp todec_dec_continue2            ;
-    LD R0 todec_fraccion_l              ;
-    BRnp todec_dec_continue2            ;
-    LD R0 todec_fraccion_h              ;
-    BRnp todec_dec_continue2            ;       if not [format] & SHOW_ENDZ and [fraccion_h, fraccion_l] == 0:
-    BR todec_dec_break2                 ;           break
+todec_trim_zero                         ;
+    AND R0 R0 #0
+    STR R0 R1 #0
+    ADD R1 R1 #-1
+    BR todec_trim_loop
 
-todec_dec_continue2                     ;
-    AND R4 R4 #0                        ;       contador = 0
-    ADD R5 R5 #2                        ;       expresiones.incr(2)
-    LDR R0 R5 #1                        ;
-    BRnp todec_dec_loop2                ;
-    LDR R0 R5 #0                        ;
-    BRnp todec_dec_loop2                ;       if [expresiones.peek(0), expresiones.peek(1)] == 0:
-                                        ;           break
+todec_trim_dot                          ;
+    AND R0 R0 #0
+    STR R0 R1 #0
+    ST R1 todec_cursor_wr
+    BR todec_dec_done
+
+todec_trim_done                         ;
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
 
 todec_dec_break2                        ;
-    LD R1 todec_cursor_wr               ;
-    AND R0 R0 #0                        ;   
-    STR R0 R1 #0                        ;
-    ADD R1 R1 #1                        ;
-    ST R1 todec_cursor_wr               ;   texto = texto + '\0'
+    LD R1 todec_cursor_wr
 
-;   ==- Return -================================================================
-todec_ret                   
+ todec_dec_done                         ;
+    AND R0 R0 #0
+    STR R0 R1 #0
+    ADD R1 R1 #1
+    ST R1 todec_cursor_wr
+
+;   ==- Return -===============================================================
+todec_ret                               ;
     LD R0 todec_r0                      ;
     LD R1 todec_r1                      ;
     LD R2 todec_cursor_beg              ;
@@ -255,7 +276,6 @@ todec_ret
     LD R5 todec_r5                      ;
     LD R7 todec_r7                      ;
     RET                                 ;
-
 
 todec_r0            .FILL #0
 todec_r1            .FILL #0
@@ -271,38 +291,14 @@ todec_cursor_wr     .FILL #0
 todec_format        .FILL #0
 todec_fraccion_h    .FILL #0
 todec_fraccion_l    .FILL #0
-todec_aux_0         .FILL #0
-todec_aux_1         .FILL #0
-todec_aux_2         .FILL #0
+todec_10000         .FILL #10000
+todec_1000          .FILL #1000
+todec_100           .FILL #100
+todec_10            .FILL #10
 
-
-todec_chr_plus      .FILL #43           ;   ord('+')
-todec_chr_minus     .FILL #45           ;   ord('-')
-todec_chr_dot       .FILL #46           ;   ord('.')
-todec_chr_zero      .FILL #48           ;   ord('0')
-
-todec_frac_expr_h   .FILL x3B9A         ;
-todec_frac_expr_l   .FILL xCA00         ;   1_000_000_000
-
-todec_expr_vec      .FILL xfa0a         ;
-                    .FILL x1f00         ;  - 10**8          9no digito.
-                    .FILL xff67         ;
-                    .FILL x6980         ;  - 10**7          8vo digito.
-                    .FILL xfff0         ;
-                    .FILL xbdc0         ;  - 10**6          7to digito.
-                    .FILL xfffe         ;
-                    .FILL x7960         ;  - 10**5          6to digito.
-                    .FILL xffff         ;
-                    .FILL xd8f0         ;  - 10**4          5to digito.
-                    .FILL xffff         ;
-                    .FILL xfc18         ;  - 10**3          4to digito.
-                    .FILL xffff         ;
-                    .FILL xff9c         ;  - 10**2          3er digito.
-                    .FILL xffff         ;
-                    .FILL xfff6         ;  - 10**1          2do digito.
-                    .FILL xffff         ;
-                    .FILL xffff         ;  - 10**0          1er digito.
-                    .FILL x0000         ;
-                    .FILL x0000         ;  NULL32           terminacion.
+todec_chr_plus      .FILL #43
+todec_chr_minus     .FILL #45
+todec_chr_dot       .FILL #46
+todec_chr_zero      .FILL #48
 
 .END

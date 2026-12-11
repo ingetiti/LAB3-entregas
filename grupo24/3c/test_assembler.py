@@ -294,6 +294,22 @@ value .FILL x1234
         self.assertIn(0x3300, memory)
         self.assertIn(0x3400, memory)
 
+    def test_label_difference_expression_and_stringz_escape(self):
+        assembler, memory = self.assemble_text(""".ORIG x3000
+main BR end
+.FILL end-main
+main_end .STRINGZ "\\nA\\tB"
+end HALT
+.END
+""")
+        br = memory[0x3000] | (memory[0x3001] << 8)
+        self.assertEqual(br & 0xf800, 22 << 11)
+        self.assertEqual(memory[0x3004], ord('\n'))
+        self.assertEqual(memory[0x3005], ord('A'))
+        self.assertEqual(memory[0x3006], ord('\t'))
+        difference = memory[0x3002] | (memory[0x3003] << 8)
+        self.assertEqual(difference, 0x300A - 0x3000)
+
 
 if __name__ == "__main__":
     unittest.main()

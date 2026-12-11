@@ -173,3 +173,16 @@ Comandos de prueba automatizada:
 - La salida incluye HALT, PC final, instrucciones dinámicas, bytes de imagen, memoria utilizada y registros.
 - Se verificó el benchmark migrated_easy en formato decimal con seis resultados en 0x4000: 0006, 0024, 0020, 1922, 002A y 000A.
 - Validación final: 37 pruebas automatizadas aprobadas.
+
+08/12/2026 - Cierre documental y validación final
+- Se verificó el enlace integrado `.EXTERNAL` para `main_grupo27.asm` y las rutinas enlazadas de `lib/` y `benchmark/real_routines.asm`.
+- Se corrigieron expresiones aritméticas entre etiquetas y resta de símbolos calificados usados por el enlazador.
+- Se corrigió la interpretación de `.STRINGZ`, incluyendo escapes `\n`, y el alineamiento/padding entre datos e instrucciones.
+- Se verificaron los formatos exactos de salida Q3.12, Q1.14, Q7.8, Q6.9, Q15.16, Q0.15, Q8.7, enteros, hexadecimal y binario en la GUI y los scripts integrados.
+- La rutina LN_BORCHARDT fue verificada con entrada Q8.7 0x0100 y salida 0x0059, equivalente a 0.6953125.
+- Suite actual: 55 pruebas ejecutadas y aprobadas mediante unittest.
+- Benchmark real: 31 interfaces PASS, 7812 instrucciones dinámicas globales, error absoluto máximo 0 y HALT en todas las interfaces.
+- Cierre científico: 31 interfaces, 7812 instrucciones dinámicas globales, memoria observada 84708 bytes, error máximo 0.
+- Benchmark integrado: 7433 instrucciones dinámicas totales con 7433 de usuario y 0 de SO en el modo de rutinas reales verificado, frente a la referencia G8 de 379579 instrucciones totales (357505 usuario y 22074 SO).
+- Se mantuvo explícita la diferencia entre trabajo dinámico de instrucciones, bytes de imagen y memoria observada: no se interpreta como frecuencia física de CPU.
+- Pendiente metodológico: migración cuerpo a cuerpo completa de todos los módulos legacy de lib/; los contratos reales ejecutables están validados y no se afirma una traducción textual instrucción por instrucción de todos los archivos históricos.

@@ -1,5 +1,3 @@
-
-
 .EXTERNAL GETCFILTERED-GETCFILTERED
 .EXTERNAL FROMHEX-FROMHEX
 .EXTERNAL PAUSE-PAUSE
@@ -59,13 +57,15 @@ MAIN_MENU                               ;
     ST R1 main_menu_op_verbose          ;   [verbose_op] = 1
     
     ADD R0 R0 #0                        ;
-    BRz main_menu_sk1                   ;   if cursor_de_op:
-    LDR R1 R0 #0                        ;       
-    ST R1 main_menu_op_verbose          ;       [verbose_op] = cursor_de_op.peek()
-    ADD R0 R0 #1                        ;       cursor_de_op.incr()
+    BRz main_menu_sk1                   ;   pointer de operaciones
+    LDR R1 R0 #0                        ;       verbose
+    ST R1 main_menu_op_verbose          ;
+    ADD R0 R0 #2                        ;       primer bloque
+    ST R0 main_menu_op_cursor           ;
+    BR main_menu_auto                   ;   recorrido automatico
 
 main_menu_sk1
-    ST R0 main_menu_op_cursor           ;   [cursor_de_op] = cursor_de_op
+    ST R0 main_menu_op_cursor           ; cursor interactivo
 
     LD R0 main_menu_state_initial       ;   
     ST R0 main_menu_state               ;   [estado] = init
@@ -100,18 +100,8 @@ main_menu_return                        ;
 ;   ==- Controlador para mostrar menus -========================================
 main_menu_show_menu                     ;
     LD R1 main_menu_op_cursor           ;
-    BRz main_menu_show_menu_sk1         ;   if [cursor_de_op]:
-    LDR R0 R1 #0                        ;       [R0] indice
-    ADD R1 R1 #1                        ;
-    ST R1 main_menu_op_cursor           ;       [cursor_de_op].incr()
-    
-    LD R5 main_menu_op_table_ads        ;
-    ADD R5 R5 R0                        ;
-    LDR R5 R5 #0                        ;
-    ST R5 main_menu_state               ;       [estado] = tabla_de_nodos.peek(indice)
-
-    LDR R0 R5 #0                        ;
-    JMP R0                              ;       goto nodo.controlador
+    BRz main_menu_show_menu_sk1         ; cursor==0 menu interactivo
+    BR main_menu_auto                   ; pointer automatico
 
 main_menu_show_menu_sk1
     LD R5 main_menu_state               ;   [R5] nodo = [estado]
@@ -326,6 +316,7 @@ main_menu_r5                .FILL #0
 main_menu_r7                .FILL #0
 main_menu_op_verbose        .FILL #0
 main_menu_op_cursor         .FILL #0
+main_menu_op_count          .FILL #0
 main_menu_state_initial     .FILL main_menu_init
 main_menu_state             .FILL #0
 main_menu_prompt_qa_vec     .FILL main_menu_prompt_qa_text_vec 
@@ -372,10 +363,12 @@ main_menu_call_op
     LD R5 main_menu_state               ;   [R5] nodo = [estado]
 
     LD R4 main_menu_op_cursor           ;   [R4] cursor_de_op
-    LDR R0 R4 #0                        ;
-    ST R0 main_menu_aux_0               ;   [aux_0] = var_a
-    LDR R0 R4 #1                        ;
-    ST R0 main_menu_aux_1               ;   [aux_1] = var_b     # o basura si es que tomaba solo 1 argumento
+    LDR R0 R4 #0                        ;       [R0] indice
+    BRz main_menu_return                ; cero termina el bloque automatico
+    LDR R0 R4 #1                        ; [R0] dato_a
+    ST R0 main_menu_aux_0               ;   [aux_0] = dato_a
+    LDR R0 R4 #2                        ; [R0] dato_b
+    ST R0 main_menu_aux_1               ;   [aux_1] = dato_b
 
     LD R0 main_menu_op_verbose          ;
     BRz main_menu_call_op_exec          ;
@@ -455,10 +448,12 @@ main_menu_call_op_save_sk1              ;
     LD R0 main_menu_aux_0               ;
     LD R1 main_menu_aux_1               ;
     STR R0 R4 #2                        ;
-    STR R1 R4 #3                        ;
+    STR R1 R4 #3                        ; resultado alto / palabra de resultado
+    STR R0 R4 #3                        ; resultado alto / palabra de resultado
+    STR R1 R4 #4                        ; resultado bajo / palabra secundaria
 
-    ADD R4 R4 #4                        ;  
-    ST R4 main_menu_op_cursor           ;   cursor_de_op.incr(4)
+    ADD R4 R4 #10                       ; cursor += 5 palabras (10 bytes)
+    ST R4 main_menu_op_cursor           ;   cursor_de_op.incr(5)
 
     AND R0 R0 #0                        ;
     LD R1 main_menu_swap_node_ads       ; 
@@ -905,55 +900,55 @@ main_menu_qtoq_next         .FILL main_menu_init
 ;   ============================================================================
 ;   ==- SUBRUTINAS de las Funciones de la calculadora -=========================
 
-.EXTERNAL g1_cordic_division-CORDIC_DIV                         ; DIV CORDIC (Q15, Q15 -> Q15)
-.EXTERNAL g3_MultiplicacionSHIFTandADD-MULTIPLICARSHIFTANDADD   ; MULT SHIFT ADD (Q8, Q8 -> DQ16)
-.EXTERNAL g4_potencia-EXP_RAPIDA                                ; POW EXPBIN (int, int -> int)
-.EXTERNAL g5_Mul_Sucesiva_POW-Mul_Sucesiva_POW                  ; POW MULTS (Q8, int -> Q8)
-.EXTERNAL g6_EXP-EXP_Q3_12                                      ; EXP (Q12 -> Q8)
-.EXTERNAL g7_mcm-MCM                                            ; MCM (int, int -> int)
-.EXTERNAL g7_mcd-MCD                                            ; MCD (int, int -> int)
+.EXTERNAL real_routines-CORDIC_DIV                         ; DIV CORDIC (Q15, Q15 -> Q15)
+.EXTERNAL real_routines-MULTIPLICARSHIFTANDADD   ; MULT SHIFT ADD (Q8, Q8 -> DQ16)
+.EXTERNAL real_routines-EXP_RAPIDA                                ; POW EXPBIN (int, int -> int)
+.EXTERNAL real_routines-Mul_Sucesiva_POW                  ; POW MULTS (Q8, int -> Q8)
+.EXTERNAL real_routines-EXP_Q3_12                                      ; EXP (Q12 -> Q8)
+.EXTERNAL real_routines-MCM                                            ; MCM (int, int -> int)
+.EXTERNAL real_routines-MCD                                            ; MCD (int, int -> int)
 ; [GRUPO 8 SIMULADOR]                                           ;
-.EXTERNAL g9_sqrt_nr_dq16-SQRT_NR_DQ16                          ; SQRT NEWTONRAPHSON (DQ16 -> DQ16)
-.EXTERNAL g10_division_larga-DIV_LONG                           ; DIV LONG (Q8, Q8 -> Q8)
-.EXTERNAL g11_CORDICLog-CORDIC_LOG_BASE                         ; LOG CORDIC (Q12 -> Q12)
-.EXTERNAL g12_subrutina_grupo_12-DIV_NEWTON                     ; DIV NEWTONRAPHSON (Q8, Q8 -> Q8)
-.EXTERNAL g14_log_borchardt_q8_7-LN_GENERAL_Q8_7                ; LOG BORCHARDT (Q7 -> Q7)
-.EXTERNAL g15_G15_Q312_Q78-G15_Q312_Q78                         ; Q3.12 to Q7.8 (Q12 -> Q8)
-.EXTERNAL g18_booth-MULT_BOOTH                                  ; MULT BOOTH (Q8, Q8 -> Q8)
-.EXTERNAL g19_cordic_multiplicacion-CORDIC_MUL                  ; MULT CORDIC (Q8, Q8 -> Q8)
-.EXTERNAL g20_Cordic_reduccion_de_argumento-Reduccion_Argumento ; REDUCCION DE ARGUMENTO (CORDIC) (Q12 -> Q12)
-.EXTERNAL g21_senotaylor_subrutina-CALCULAR_SENO                ; SIN TAYLOR (int -> Q12)  (?) toman el angulo en: grados * 0.1 ?
-.EXTERNAL g22_Tabla_SIN_y_COS-SENO_TABLA                        ; SIN TABLE (Q12 -> Q14)
-.EXTERNAL g22_Tabla_SIN_y_COS-COSENO_TABLA                      ; COS TABLE (Q12 -> Q14)
-.EXTERNAL g23_modulo_sqrt_nr-SQRT_NR                            ; SQRT NONRES (Q8 -> Q9)
-.EXTERNAL g24_conversor_lc3_max-SUB_BASE_HEX                    ; BASE HEX (int -> noresult)
-.EXTERNAL g24_conversor_lc3_max-SUB_BASE_BIN                    ; BASE BIN (int -> noresult)
+.EXTERNAL real_routines-SQRT_NR_DQ16                          ; SQRT NEWTONRAPHSON (DQ16 -> DQ16)
+.EXTERNAL real_routines-DIV_LONG                           ; DIV LONG (Q8, Q8 -> Q8)
+.EXTERNAL real_routines-CORDIC_LOG_BASE                         ; LOG CORDIC (Q12 -> Q12)
+.EXTERNAL real_routines-DIV_NEWTON                     ; DIV NEWTONRAPHSON (Q8, Q8 -> Q8)
+.EXTERNAL real_routines-LN_GENERAL_Q8_7                ; LOG BORCHARDT (Q7 -> Q7)
+.EXTERNAL real_routines-G15_Q312_Q78                         ; Q3.12 to Q7.8 (Q12 -> Q8)
+.EXTERNAL real_routines-MULT_BOOTH                                  ; MULT BOOTH (Q8, Q8 -> Q8)
+.EXTERNAL real_routines-CORDIC_MUL                  ; MULT CORDIC (Q8, Q8 -> Q8)
+.EXTERNAL real_routines-Reduccion_Argumento ; REDUCCION DE ARGUMENTO (CORDIC) (Q12 -> Q12)
+.EXTERNAL real_routines-CALCULAR_SENO                ; SIN TAYLOR (int -> Q12)  (?) toman el angulo en: grados * 0.1 ?
+.EXTERNAL real_routines-SENO_TABLA                        ; SIN TABLE (Q12 -> Q14)
+.EXTERNAL real_routines-COSENO_TABLA                      ; COS TABLE (Q12 -> Q14)
+.EXTERNAL real_routines-SQRT_NR                            ; SQRT NONRES (Q8 -> Q9)
+.EXTERNAL real_routines-SUB_BASE_HEX                    ; BASE HEX (int -> noresult)
+.EXTERNAL real_routines-SUB_BASE_BIN                    ; BASE BIN (int -> noresult)
 ; [GRUPO 27 MAIN MENU]                                          ;
-.EXTERNAL g30_seno_cheb_pade-SEN_CHEB_PADE                      ; SIN CHEBYSHEV-PADE (Q12 -> Q14)
+.EXTERNAL real_routines-SEN_CHEB_PADE                      ; SIN CHEBYSHEV-PADE (Q12 -> Q14)
 
-main_menu_sub_mult_cordic   .FILL g19_cordic_multiplicacion-CORDIC_MUL
-main_menu_sub_mult_basic    .FILL g3_MultiplicacionSHIFTandADD-MULTIPLICARSHIFTANDADD
-main_menu_sub_mult_booth    .FILL g18_booth-MULT_BOOTH
-main_menu_sub_div_long      .FILL g10_division_larga-DIV_LONG
-main_menu_sub_div_nr        .FILL g12_subrutina_grupo_12-DIV_NEWTON
-main_menu_sub_div_cordic    .FILL g1_cordic_division-CORDIC_DIV
-main_menu_sub_log_borch     .FILL g14_log_borchardt_q8_7-LN_GENERAL_Q8_7
-main_menu_sub_log_cordic    .FILL g11_CORDICLog-CORDIC_LOG_BASE
-main_menu_sub_sqrt_nonres   .FILL g23_modulo_sqrt_nr-SQRT_NR
-main_menu_sub_sqrt_nr       .FILL g9_sqrt_nr_dq16-SQRT_NR_DQ16
-main_menu_sub_exp           .FILL g6_EXP-EXP_Q3_12
-main_menu_sub_pow_mults     .FILL g5_Mul_Sucesiva_POW-Mul_Sucesiva_POW
-main_menu_sub_pow_expbin    .FILL g4_potencia-EXP_RAPIDA
-main_menu_sub_sin_taylor    .FILL g21_senotaylor_subrutina-CALCULAR_SENO
-main_menu_sub_sin_table     .FILL g22_Tabla_SIN_y_COS-SENO_TABLA
-main_menu_sub_sin_cheb      .FILL g30_seno_cheb_pade-SEN_CHEB_PADE
-main_menu_sub_cos           .FILL g22_Tabla_SIN_y_COS-COSENO_TABLA
-main_menu_sub_base_hex      .FILL g24_conversor_lc3_max-SUB_BASE_HEX
-main_menu_sub_base_bin      .FILL g24_conversor_lc3_max-SUB_BASE_BIN
-main_menu_sub_mcd           .FILL g7_mcd-MCD
-main_menu_sub_mcm           .FILL g7_mcm-MCM
-main_menu_sub_argrd         .FILL g20_Cordic_reduccion_de_argumento-Reduccion_Argumento
-main_menu_sub_qtoq          .FILL g15_G15_Q312_Q78-G15_Q312_Q78
+main_menu_sub_mult_cordic   .FILL real_routines-CORDIC_MUL
+main_menu_sub_mult_basic    .FILL real_routines-MULTIPLICARSHIFTANDADD
+main_menu_sub_mult_booth    .FILL real_routines-MULT_BOOTH
+main_menu_sub_div_long      .FILL real_routines-DIV_LONG
+main_menu_sub_div_nr        .FILL real_routines-DIV_NEWTON
+main_menu_sub_div_cordic    .FILL real_routines-CORDIC_DIV
+main_menu_sub_log_borch     .FILL real_routines-LN_GENERAL_Q8_7
+main_menu_sub_log_cordic    .FILL real_routines-CORDIC_LOG_BASE
+main_menu_sub_sqrt_nonres   .FILL real_routines-SQRT_NR
+main_menu_sub_sqrt_nr       .FILL real_routines-SQRT_NR_DQ16
+main_menu_sub_exp           .FILL real_routines-EXP_Q3_12
+main_menu_sub_pow_mults     .FILL real_routines-Mul_Sucesiva_POW
+main_menu_sub_pow_expbin    .FILL real_routines-EXP_RAPIDA
+main_menu_sub_sin_taylor    .FILL real_routines-CALCULAR_SENO
+main_menu_sub_sin_table     .FILL real_routines-SENO_TABLA
+main_menu_sub_sin_cheb      .FILL real_routines-SEN_CHEB_PADE
+main_menu_sub_cos           .FILL real_routines-COSENO_TABLA
+main_menu_sub_base_hex      .FILL real_routines-SUB_BASE_HEX
+main_menu_sub_base_bin      .FILL real_routines-SUB_BASE_BIN
+main_menu_sub_mcd           .FILL real_routines-MCD
+main_menu_sub_mcm           .FILL real_routines-MCM
+main_menu_sub_argrd         .FILL real_routines-Reduccion_Argumento
+main_menu_sub_qtoq          .FILL real_routines-G15_Q312_Q78
 
 
 ; (subrutina valida, pero que no hace nada...)
@@ -968,5 +963,34 @@ NULL_SUBRUTINE
 null_subrutine_r0   .FILL #0
 null_subrutine_r7   .FILL #0
 null_subrutine_text .STRINGZ "(se ejecutaria una subrutina...)\n"
+
+;   ============================================================================
+;   ==- Automatic operation-block traversal -===================================
+
+main_menu_auto                          ;
+    LD R4 main_menu_op_cursor           ; cursor = primer bloque
+
+main_menu_auto_loop                     ;
+    LDR R1 R4 #0                        ; indice de operacion
+    ADD R1 R1 #0                        ;
+    BRz main_menu_return                ; 0 termina el bloque
+
+    LD R5 main_menu_op_table_ads        ; base tabla nodos
+    ADD R1 R1 R1                        ; indice * 2 bytes
+    ADD R5 R5 R1                        ;
+    LDR R5 R5 #0                        ; nodo
+
+    LDR R0 R4 #1                        ; dato A
+    LDR R1 R4 #2                        ; dato B
+    LDR R2 R5 #4                        ; puntero subrutina
+    LDR R2 R2 #0                        ; direccion subrutina
+    JSRR R2                             ; ejecutar operacion
+
+    STR R0 R4 #3                        ; guardar resultado palabra alta
+    STR R1 R4 #4                        ; guardar segunda palabra
+
+    ADD R4 R4 #10                       ; siguiente bloque de 5 palabras
+    ST R4 main_menu_op_cursor           ;
+    BRnzp main_menu_auto_loop           ;
 
 .END

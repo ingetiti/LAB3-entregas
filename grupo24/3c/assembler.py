@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import ast
 import re
 import shlex
 import sys
@@ -34,6 +35,23 @@ EXT_IMMEDIATE = {
 }
 
 DEFAULT_ORIGIN = 0x3000
+
+
+def decode_stringz(operand: str) -> str:
+    """Decode a .STRINGZ operand, including C-style escape sequences."""
+    text = operand.strip()
+    if not text:
+        raise AssemblyError(".STRINGZ requiere una cadena")
+    try:
+        value = ast.literal_eval(text)
+    except (SyntaxError, ValueError):
+        try:
+            value = shlex.split(text)[0]
+        except (ValueError, IndexError) as exc:
+            raise AssemblyError(".STRINGZ invalida") from exc
+    if not isinstance(value, str):
+        raise AssemblyError(".STRINGZ requiere una cadena")
+    return value
 
 LEGACY_TRAPS = {"GETC": 0x20, "OUT": 0x21, "PUTS": 0x22}
 LEGACY_MEMORY = {"LD", "ST", "LDR", "STR", "LEA"}
@@ -121,6 +139,8 @@ def split_operands(text: str):
 def _expression_tokens(value: str, symbols: dict):
     tokens = []
     position = 0
+    symbol_names = sorted((name for name in symbols if isinstance(name, str)),
+                          key=len, reverse=True)
     while position < len(value):
         char = value[position]
         if char.isspace():
@@ -130,17 +150,28 @@ def _expression_tokens(value: str, symbols: dict):
             tokens.append(char)
             position += 1
             continue
+
+        # Qualified external names use '-' (for example MODULE-SYMBOL). Prefer
+        # the longest exact symbol already known before treating '-' as arithmetic.
+        qualified = next((name for name in symbol_names
+                          if value.startswith(name, position)
+                          and (position + len(name) == len(value)
+                               or value[position + len(name)].isspace()
+                               or value[position + len(name)] in "+-*/()")), None)
+        if qualified:
+            tokens.append(("symbol", qualified))
+            position += len(qualified)
+            continue
+
         match = re.match(r"[+-]?#?0[xX][0-9A-Fa-f]+|[+-]?#?[xX][0-9A-Fa-f]+|[+-]?#?-?[0-9]+", value[position:])
         if match:
             tokens.append(("number", match.group()))
             position += len(match.group())
             continue
-        match = re.match(r"[A-Za-z_][\w]*(?:-[A-Za-z_]\w*)*", value[position:])
+        match = re.match(r"[A-Za-z_][A-Za-z0-9_]*", value[position:])
         if not match:
             raise AssemblyError("simbolo o expresion no definida: " + value)
         name = match.group()
-        while name not in symbols and "-" in name:
-            name = name.rsplit("-", 1)[0]
         tokens.append(("symbol", name))
         position += len(name)
     return tokens
@@ -264,7 +295,7 @@ class Assembler:
         if self.integrate and mn in BR_MNEMONICS:
             condition = {"BR": 7, "BRP": 1, "BRZ": 2, "BRNZ": 6,
                          "BRN": 4, "BRNP": 5, "BRNZP": 7, "BRZP": 3}[mn]
-            return 4 if condition in (6, 7) else 6
+            return 4 if condition == 7 else 6
         if mn == "JSR" and self.integrate:
             return 6
         if mn in ('ADD','SUB','AND','OR','XOR','CMP','SHL','SHR','ASR'):
@@ -395,8 +426,8 @@ class Assembler:
                         lc += 1
                 elif mnemonic == ".STRINGZ":
                     try:
-                        value = shlex.split(operand)[0]
-                    except Exception:
+                        value = decode_stringz(operand)
+                    except AssemblyError:
                         value = ""
                     lc += len(value.encode("utf-8")) + 1
                     if lc & 1:
@@ -527,9 +558,9 @@ class Assembler:
                         lc += 1
                 elif mnemonic == '.STRINGZ':
                     try:
-                        value = shlex.split(operand_text)[0]
-                    except Exception:
-                        raise AssemblyError(f"{path}:{number}: .STRINGZ invalida")
+                        value = decode_stringz(operand_text)
+                    except AssemblyError as exc:
+                        raise AssemblyError(f"{path}:{number}: {exc}") from exc
                     lc += len(value.encode('utf-8')) + 1
                     if lc & 1:
                         lc += 1
@@ -537,8 +568,7 @@ class Assembler:
                     if lc & 1:
                         lc += 1
                 elif mnemonic.startswith('.'):
-                    if mnemonic not in ('.GLOBAL', '.EXTERNAL'):
-                        raise AssemblyError(f"{path}:{number}: directiva desconocida: {mnemonic}")
+                    continue
                 else:
                     if lc & 1:
                         raise AssemblyError(f"{path}:{number}: instruccion en direccion impar")
@@ -663,9 +693,9 @@ class Assembler:
                         lc += 1
                 elif mnemonic == '.STRINGZ':
                     try:
-                        value = shlex.split(operand_text)[0]
-                    except Exception:
-                        raise AssemblyError(f"{path}:{number}: .STRINGZ invalida")
+                        value = decode_stringz(operand_text)
+                    except AssemblyError as exc:
+                        raise AssemblyError(f"{path}:{number}: {exc}") from exc
                     data = value.encode('utf-8') + b'\0'
                     for byte in data:
                         self._store_byte(lc, byte)
@@ -781,7 +811,7 @@ class Assembler:
         mn = mnemonic.upper()
         args = split_operands(operands)
         if mn in BR_MNEMONICS:
-            return self._encode_br(mn, operands, lc)
+            return self._encode_br(mn, operands, lc, path, number)
         if mn == 'HALT':
             if args:
                 raise AssemblyError("HALT no acepta operandos")
@@ -942,7 +972,7 @@ class Assembler:
         elif mnemonic == 'ADDC':
             expected = 3
         elif mnemonic in ('LI16', 'MOVU', 'LDABS', 'STABS', 'ADDI16', 'SUBI16',
-                          'ANDI16', 'ORI16', 'XORI16', 'CMP16', 'ZEXT8', 'SEXT8'):
+                          'ANDI16', 'ORI16', 'XORI16', 'CMP16', 'LEA16', 'ZEXT8', 'SEXT8'):
             expected = 2
         elif mnemonic == 'SHLV':
             expected = 3
@@ -985,7 +1015,7 @@ class Assembler:
             imm = signed(value, 7)
         return (opcode << 11) | (rd << 8) | 1 | (imm << 1)
 
-    def _encode_br(self, mnemonic, operands, lc):
+    def _encode_br(self, mnemonic, operands, lc, path=None, number=None):
         condition_codes = {
             "BR": 7, "BRP": 1, "BRZ": 2, "BRNZ": 6, "BRN": 4,
             "BRNP": 5, "BRNZP": 7, "BRZP": 3,
@@ -999,13 +1029,15 @@ class Assembler:
             raise AssemblyError("destino BR impar")
         if self.integrate:
             br16 = self._ext_first(EXT_OPCODES['BR16'])
-            if cond in (6, 7):
+            if cond == 7:
                 return (br16, target & 0xffff)
             skip = (OPCODES['BR'] << 11) | ((cond ^ 7) << 8) | 4
             return (skip, br16, target & 0xffff)
         offset = target - (lc + 2)
         if offset < -128 or offset > 127:
-            raise AssemblyError("desplazamiento BR fuera de rango")
+            raise AssemblyError(
+                "%s:%s: desplazamiento BR fuera de rango: lc=0x%04X destino=0x%04X offset=%d"
+                % (path, number, lc, target, offset))
         return (OPCODES['BR'] << 11) | (cond << 8) | (offset & 0xff)
 
 BR_MNEMONICS = {'BR','BRP','BRZ','BRNZ','BRN','BRNP','BRNZP','BRZP'}
